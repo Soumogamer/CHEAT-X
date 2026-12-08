@@ -29,9 +29,9 @@ const wss = new WebSocketServer({ server, maxPayload: 60000 });
 
 const view = (l, p) => {
   const g = l.g;
-  return { t: 'lobby', host: l.host, me: p.id, watch: !!p.spec, specN: (l.spec || []).length, set: l.set, res: l.res,
+  return { t: 'lobby', wid: l.wid, host: l.host, me: p.id, watch: !!p.spec, specN: (l.spec || []).length, set: l.set, res: l.res,
     players: l.ps.map(q => ({ id: q.id, name: q.name, av: q.av, bot: !!q.bot, off: !!q.off, n: g ? (g.h[q.id] || []).length : 0 })),
-    g: g && { turn: g.turn, rank: g.rank, left: Math.max(0, (g.until || 0) - Date.now()), pile: g.pile.length, pend: !!g.pend, rev: g.rev, log: g.log, hand: g.h[p.id] || [],
+    g: g && { ev: g.ev, turn: g.turn, rank: g.rank, left: Math.max(0, (g.until || 0) - Date.now()), pile: g.pile.length, pend: !!g.pend, rev: g.rev, log: g.log, hand: g.h[p.id] || [],
       last: g.last && { by: g.last.by, rank: g.last.rank, n: g.last.ids.length } } };
 };
 function push(l) { kick(l); [...l.ps, ...(l.spec || [])].forEach(p => send(p.ws, view(l, p))); }
@@ -44,7 +44,7 @@ function timeUp(l, g) {
   if (l.g !== g) return;
   const c = l.ps.find(q => q.id === g.turn); if (!c) return;
   log(g, `${c.name} ran out of time`);
-  if (g.last) doPass(l, c); else { const k = g.h[c.id][0]; doPlay(l, c, [k], k < 52 ? k % 13 : 0); }
+  if (g.last) doPass(l, c); else { const k = g.h[c.id][0]; doPlay(l, c, [k], k % 54 < 52 ? (k % 54) % 13 : 0); }
 }
 function kick(l) {
   const g = l.g; if (!g) return;
@@ -53,15 +53,15 @@ function kick(l) {
   if (c && c.bot && !g.bt) g.bt = setTimeout(() => { g.bt = null; if (l.g !== g) return; if (g.turn === c.id) botAct(l, c); else kick(l); }, botDelay(l));
   if (c && c.off && !g.auto) g.auto = setTimeout(() => {
     g.auto = null; if (l.g !== g || g.turn !== c.id || !c.off) return;
-    if (g.last) doPass(l, c); else { const k = g.h[c.id][0]; doPlay(l, c, [k], k < 52 ? k % 13 : 0); }
+    if (g.last) doPass(l, c); else { const k = g.h[c.id][0]; doPlay(l, c, [k], k % 54 < 52 ? (k % 54) % 13 : 0); }
   }, 2500);
 }
 
 // ---------- bots ----------
-const BOTN = ['Ace', 'Jack', 'Queen', 'King', 'Nova', 'Blaze', 'Dealer', 'Shark'];
-const isRank = (l, c, r) => c < 52 ? c % 13 === r : l.set.wild; // jokers match when wild
+const BOTN = ['Ace', 'Jack', 'Queen', 'King', 'Nova', 'Blaze', 'Dealer', 'Shark', 'Luna', 'Rex'];
+const isRank = (l, c, r) => { const f = c % 54; return f < 52 ? f % 13 === r : l.set.wild; }; // jokers match when wild
 function suspect(l, g, b) { // chance the bot thinks the last claim is a lie
-  const x = g.last, tot = l.set.wild ? 6 : 4, smart = b.lvl !== 'easy';
+  const x = g.last, tot = (l.set.wild ? 6 : 4) * (l.decks || 1), smart = b.lvl !== 'easy';
   if (g.pend) return 1; // someone is out of cards: calling costs nothing
   const own = g.h[b.id].filter(c => isRank(l, c, x.rank)).length, n = x.ids.length, avail = tot - own;
   if (n > avail) return smart ? 1 : 0.6; // more copies claimed than can exist
@@ -74,11 +74,11 @@ const botDelay = l => { const v = l.set.speed || 'slow'; return v === 'fast' ? 7
 function botAct(l, b) {
   const g = l.g; if (!g || g.turn !== b.id) return;
   if (g.pend) return doBluff(l, b);
-  const h = g.h[b.id], smart = b.lvl !== 'easy', tot = l.set.wild ? 6 : 4;
+  const h = g.h[b.id], smart = b.lvl !== 'easy', tot = (l.set.wild ? 6 : 4) * (l.decks || 1);
   if (g.last && g.last.by !== b.id && Math.random() < suspect(l, g, b)) return doBluff(l, b);
   let r = g.rank;
   if (r == null) {
-    const cnt = {}; h.forEach(c => { if (c < 52) cnt[c % 13] = (cnt[c % 13] || 0) + 1; });
+    const cnt = {}; h.forEach(c => { const f = c % 54; if (f < 52) cnt[f % 13] = (cnt[f % 13] || 0) + 1; });
     r = +Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0];
     if (isNaN(r) || (!smart && Math.random() < 0.5)) r = Math.floor(Math.random() * 13);
   }
@@ -105,7 +105,7 @@ function win(l, p) {
     if (q.u) { const u = db.users[q.u]; u.hist.unshift(e); u.hist.length = Math.min(u.hist.length, 20); u.games = (u.games || 0) + 1; if (q === p) u.wins = (u.wins || 0) + 1; me(q); }
     send(q.ws, { t: 'end', h: e });
   });
-  save(); l.g = null; l.res = p.name + ' won the match! 🏆'; push(l);
+  save(); l.g = null; l.wid = p.id; l.res = p.name + ' won the match!'; push(l);
 }
 
 function leave(p) {
@@ -128,6 +128,7 @@ function doPlay(l, p, cards, r) {
   g.n++; g.pn = g.n; g.pile.push(...ids); g.rank = rk; g.last = { by: p.id, rank: rk, ids }; g.passes = 0; g.rev = null;
   log(g, `${p.name} played ${ids.length} × ${RK[rk]}`);
   if (!g.h[p.id].length) { log(g, `${p.name} is out of cards!`); g.pend = p.id; } // no timer: everyone else must bluff or pass
+  g.ev = { n: g.n, k: 'play', by: p.id, c: ids.length };
   g.turn = nxt(g, p.id); push(l);
 }
 function doPass(l, p) {
@@ -135,19 +136,20 @@ function doPass(l, p) {
   g.passes++; g.n++; g.rev = null;
   if (g.passes >= g.order.length - 1) {
     if (g.pend) return win(l, l.ps.find(q => q.id === g.pend));
-    log(g, 'Everyone passed. Pile cleared.');
+    log(g, 'Everyone passed. Pile cleared.'); g.ev = { n: g.n, k: 'clear', by: p.id };
     g.turn = nxt(g, g.last.by); g.pile = []; g.last = null; g.passes = 0; g.rank = null;
-  } else { log(g, `${p.name} passed`); g.turn = nxt(g, p.id); }
+  } else { log(g, `${p.name} passed`); g.ev = { n: g.n, k: 'pass', by: p.id }; g.turn = nxt(g, p.id); }
   push(l);
 }
 function doBluff(l, p) {
   const g = l.g; if (!g || !g.last || g.last.by === p.id || g.turn !== p.id) return;
   g.pend = null; g.n++;
   const x = g.last, by = l.ps.find(q => q.id === x.by);
-  const ok = x.ids.every(i => i < 52 ? i % 13 === x.rank : l.set.wild);
+  const ok = x.ids.every(i => isRank(l, i, x.rank));
   const loser = ok ? p : by;
   g.h[loser.id].push(...g.pile);
   g.rev = { ids: x.ids, rank: x.rank, ok, by: by.name, caller: p.name, loser: loser.id };
+  g.ev = { n: g.n, k: 'bluff', by: p.id, target: by.id, loser: loser.id, ok, ids: x.ids };
   g.pile = []; g.last = null; g.passes = 0;
   log(g, `${p.name} called bluff: ${ok ? 'it was true' : 'it was a bluff'}! ${loser.name} takes the pile`);
   if (ok && !g.h[by.id].length) return win(l, by);
@@ -213,12 +215,12 @@ function handle(ws, m) {
       const t = L.get(clean(m.code, 8));
       if (!t) return err(p, 'Lobby not found');
       if (m.watch) { t.spec = t.spec || []; t.spec.push(p); p.spec = true; p.l = t; p.pid = p.pid || rid(8); P.set(p.pid, p); push(t); break; }
-      if (t.ps.length >= 4) return err(p, 'Lobby is full');
+      if (t.ps.length >= 10) return err(p, 'Lobby is full');
       if (t.g) return err(p, 'Match already started');
       t.ps.push(p); p.l = t; t.res = ''; p.pid = p.pid || rid(8); P.set(p.pid, p); push(t); break;
     }
     case 'sit': {
-      if (!l || !p.spec || g || l.ps.length >= 4) return;
+      if (!l || !p.spec || g || l.ps.length >= 10) return;
       l.spec = l.spec.filter(q => q !== p); p.spec = false; l.ps.push(p); l.res = ''; push(l); break;
     }
     case 'leave': leave(p); send(p.ws, { t: 'left' }); break;
@@ -231,20 +233,21 @@ function handle(ws, m) {
     case 'bot': {
       if (!l || g || l.host !== p.id) return;
       if (m.op === 'add') {
-        if (l.ps.length >= 4) return err(p, 'The table is full');
+        if (l.ps.length >= 10) return err(p, 'The table is full');
         const nm = BOTN.find(n => !l.ps.some(q => q.name === n)) || 'Bot';
         l.ps.push({ id: rid(4), name: nm, av: 'c:' + crypto.randomInt(20), bot: 1, lvl: l.set.level, ws: null, l, u: null, ready: 1 });
-      } else if (m.op === 'del') l.ps = l.ps.filter(q => !(q.bot && q.id === m.id));
+      } else if (m.op === 'del') { const b = m.id ? l.ps.find(q => q.bot && q.id === m.id) : [...l.ps].reverse().find(q => q.bot); if (b) l.ps = l.ps.filter(q => q !== b); }
       push(l); break;
     }
     case 'start': {
       if (!l || g || l.host !== p.id) return;
       if (l.ps.length < 2) return err(p, 'Need at least 2 players');
-      const d = [...Array(54).keys()];
-      for (let i = 53; i > 0; i--) { const j = crypto.randomInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+      l.decks = Math.ceil(l.ps.length / 5); // one deck up to 5 players, two decks above
+      const d = [...Array(54 * l.decks).keys()];
+      for (let i = d.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
       const h = {}; l.ps.forEach(q => h[q.id] = []);
       d.forEach((c, i) => h[l.ps[i % l.ps.length].id].push(c));
-      l.res = '';
+      l.res = ''; l.wid = null;
       l.g = { h, order: l.ps.map(q => q.id), turn: l.ps[0].id, pile: [], last: null, passes: 0, log: ['Match started'], rev: null, pend: null, auto: null, rank: null, n: 0, tn: -1 };
       push(l); break;
     }
