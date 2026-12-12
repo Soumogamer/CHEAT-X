@@ -50,7 +50,7 @@ function kick(l) {
   const g = l.g; if (!g) return;
   if (g.tn !== g.n) { clearTimeout(g.tm); g.tn = g.n; g.until = Date.now() + 45000; g.tm = setTimeout(() => timeUp(l, g), 45000); }
   const c = l.ps.find(q => q.id === g.turn);
-  if (c && c.bot && !g.bt) g.bt = setTimeout(() => { g.bt = null; if (l.g !== g) return; if (g.turn === c.id) botAct(l, c); else kick(l); }, botDelay(l));
+  if (c && c.bot && !g.bt) g.bt = setTimeout(() => { g.bt = null; if (l.g !== g) return; if (g.turn === c.id) botAct(l, c); else kick(l); }, botDelay(l, g));
   if (c && c.off && !g.auto) g.auto = setTimeout(() => {
     g.auto = null; if (l.g !== g || g.turn !== c.id || !c.off) return;
     if (g.last) doPass(l, c); else { const k = g.h[c.id][0]; doPlay(l, c, [k], k % 54 < 52 ? (k % 54) % 13 : 0); }
@@ -60,39 +60,59 @@ function kick(l) {
 // ---------- bots ----------
 const BOTN = ['Ace', 'Jack', 'Queen', 'King', 'Nova', 'Blaze', 'Dealer', 'Shark', 'Luna', 'Rex'];
 const isRank = (l, c, r) => { const f = c % 54; return f < 52 ? f % 13 === r : l.set.wild; }; // jokers match when wild
-function suspect(l, g, b) { // chance the bot thinks the last claim is a lie
-  const x = g.last, tot = (l.set.wild ? 6 : 4) * (l.decks || 1), smart = b.lvl !== 'easy';
-  if (g.pend) return 1; // someone is out of cards: calling costs nothing
-  const own = g.h[b.id].filter(c => isRank(l, c, x.rank)).length, n = x.ids.length, avail = tot - own;
-  if (n > avail) return smart ? 1 : 0.6; // more copies claimed than can exist
-  let p = 0.12 + 0.55 * (n / Math.max(avail, 1));
-  if (g.h[x.by].length <= 2) p += 0.25; // close to winning
-  p -= Math.min(0.25, g.pile.length / 60); // a big pile is costly if wrong
-  return smart ? Math.max(0.05, Math.min(0.9, p)) : Math.max(0, Math.min(0.4, p * 0.5));
+const botDelay = (l, g) => { const v = l.set.speed || 'fast', d = v === 'slow' ? 3500 + Math.random() * 3000 : v === 'normal' ? 1200 + Math.random() * 1000 : 450 + Math.random() * 450; return d + Math.max(0, ((g && g.hold) || 0) - Date.now()); };
+const fc = c => c % 54;
+function Cmb(n, k) { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+function hyp(N, K, n, m) { // chance that at least m of K good cards appear when n cards are drawn from N
+  if (m <= 0) return 1; if (K < m || n < m || N < n) return 0; const tot = Cmb(N, n); let s = 0;
+  for (let k = m; k <= Math.min(K, n); k++) s += Cmb(K, k) * Cmb(N - K, n - k) / tot; return Math.min(1, s); }
+function knownElse(l, g, b, rank) { let n = 0; for (const pid in (l.mem || {})) { if (pid === b.id || !g.h[pid]) continue; l.mem[pid].forEach(c => { if (g.h[pid].includes(c) && isRank(l, c, rank)) n++; }); } return n; }
+function suspect(l, g, b) { // chance that the last claim is a lie
+  const x = g.last; if (g.pend) return 1;
+  const D = l.decks || 1, T = (l.set.wild ? 6 : 4) * D, smart = b.lvl !== 'easy', hand = g.h[b.id], n = x.ids.length;
+  const own = hand.filter(c => isRank(l, c, x.rank)).length;
+  if (!smart) { if (n > T - own) return 0.6; return Math.max(0, Math.min(0.4, (0.12 + 0.55 * n / Math.max(T - own, 1)) * 0.5)); }
+  let kOth = 0, kTot = 0, kc = 0, kcTot = 0;
+  for (const pid in (l.mem || {})) { if (pid === b.id || !g.h[pid]) continue; l.mem[pid].forEach(c => { if (!g.h[pid].includes(c)) return; kTot++; const m = isRank(l, c, x.rank); if (pid === x.by) { kcTot++; if (m) kc++; } else if (m) kOth++; }); }
+  const UC = Math.max(0, T - own - kOth - kc), need = Math.max(0, n - kc);
+  if (need > UC) return 1; // more copies claimed than can exist
+  const H = g.h[x.by].length + n, HU = Math.max(0, H - kcTot), N = Math.max(HU, D * 54 - hand.length - kTot);
+  const q = hyp(N, UC, Math.min(HU, N), need), hon = x.first ? 0.85 : 0.7; // how often an honest-able player tells the truth
+  return (1 - q) / ((1 - q) + q * hon);
 }
-const botDelay = l => { const v = l.set.speed || 'slow'; return v === 'fast' ? 700 + Math.random() * 800 : v === 'normal' ? 1800 + Math.random() * 1700 : 3500 + Math.random() * 3000; };
+function callDecision(l, g, b) {
+  if (g.pend) return true; const p = suspect(l, g, b); if (b.lvl === 'easy') return Math.random() < p;
+  const thr = 0.5 + Math.min(0.15, g.pile.length / 70) - (g.h[g.last.by].length <= 2 ? 0.2 : 0);
+  return p > thr + (Math.random() - 0.5) * 0.12;
+}
 function botAct(l, b) {
   const g = l.g; if (!g || g.turn !== b.id) return;
   if (g.pend) return doBluff(l, b);
   const h = g.h[b.id], smart = b.lvl !== 'easy', tot = (l.set.wild ? 6 : 4) * (l.decks || 1);
-  if (g.last && g.last.by !== b.id && Math.random() < suspect(l, g, b)) return doBluff(l, b);
+  if (g.last && g.last.by !== b.id && callDecision(l, g, b)) return doBluff(l, b);
+  const cnt = {}; h.forEach(c => { if (fc(c) < 52) cnt[fc(c) % 13] = (cnt[fc(c) % 13] || 0) + 1; });
+  const jokers = h.filter(c => fc(c) >= 52), ranks = Object.keys(cnt).map(Number);
   let r = g.rank;
   if (r == null) {
-    const cnt = {}; h.forEach(c => { const f = c % 54; if (f < 52) cnt[f % 13] = (cnt[f % 13] || 0) + 1; });
-    r = +Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0];
-    if (isNaN(r) || (!smart && Math.random() < 0.5)) r = Math.floor(Math.random() * 13);
+    if (!ranks.length) r = Math.floor(Math.random() * 13);
+    else if (!smart && Math.random() < 0.5) r = ranks[(Math.random() * ranks.length) | 0];
+    else r = ranks.sort((a, c) => (cnt[c] - cnt[a]) || (knownElse(l, g, b, a) - knownElse(l, g, b, c)))[0]; // most copies, safest claim
   }
-  const mt = h.filter(c => isRank(l, c, r)), junk = h.filter(c => !isRank(l, c, r));
+  const real = h.filter(c => fc(c) < 52 && fc(c) % 13 === r), junk = h.filter(c => fc(c) < 52 && fc(c) % 13 !== r);
   let pick = [];
-  if (mt.length) {
-    pick = smart ? mt.slice(0, 4) : mt.slice(0, Math.ceil(Math.random() * mt.length));
-    if (smart && junk.length && Math.random() < 0.25) pick.push(junk[0]); // hide a bluff card among real ones
-  } else {
-    if (g.last && Math.random() < (smart ? 0.35 : 0.5)) return doPass(l, b);
-    pick = junk.slice(0, 1 + (smart && junk.length > 6 && Math.random() < 0.5 ? 1 : 0));
+  if (real.length) {
+    pick = smart ? real.slice(0, tot) : real.slice(0, Math.ceil(Math.random() * real.length));
+    if (smart && l.set.wild && jokers.length && h.length - pick.length <= 2) pick.push(jokers[0]); // use a wild to go out
+    else if (smart && junk.length > 3 && Math.random() < 0.2) pick.push(junk[0]); // hide one bluff card among real ones
+  } else if (smart && l.set.wild && jokers.length) pick = [jokers[0]]; // a wild makes a truthful claim
+  else {
+    const canPass = !!g.last;
+    const pBluff = Math.max(0.12, (smart ? 0.6 : 0.5) - g.pile.length / 30 + (h.length > 8 ? 0.15 : 0) - (h.length <= 3 ? 0.3 : 0));
+    if (canPass && Math.random() > pBluff) return doPass(l, b);
+    const pool = (junk.length ? junk : h.filter(c => fc(c) >= 52)).slice().sort((a, c) => cnt[fc(a) % 13] - cnt[fc(c) % 13]); // spare singletons first
+    pick = pool.slice(0, 1 + (smart && h.length > 10 && Math.random() < 0.5 ? 1 : 0));
   }
-  pick = pick.slice(0, tot);
-  if (!pick.length) pick = [h[0]];
+  pick = pick.slice(0, tot); if (!pick.length) pick = [h[0]];
   doPlay(l, b, pick, r);
 }
 
@@ -122,10 +142,10 @@ function leave(p) {
 function doPlay(l, p, cards, r) {
   const g = l.g; if (!g || g.turn !== p.id || g.pend || !Array.isArray(cards)) return;
   const ids = [...new Set(cards)].filter(i => g.h[p.id].includes(i));
-  const rk = g.rank == null ? r : g.rank; // first player sets the rank, everyone else must follow it
+  const first = g.rank == null, rk = g.rank == null ? r : g.rank; // first player sets the rank, everyone else must follow it
   if (!ids.length || !(rk >= 0 && rk < 13)) return;
   g.h[p.id] = g.h[p.id].filter(i => !ids.includes(i));
-  g.n++; g.pn = g.n; g.pile.push(...ids); g.rank = rk; g.last = { by: p.id, rank: rk, ids }; g.passes = 0; g.rev = null;
+  g.n++; g.pn = g.n; g.pile.push(...ids); g.rank = rk; g.last = { by: p.id, rank: rk, ids, first }; g.hold = Date.now() + 700; Object.values(l.mem || {}).forEach(s => ids.forEach(i => s.delete(i))); g.passes = 0; g.rev = null;
   log(g, `${p.name} played ${ids.length} × ${RK[rk]}`);
   if (!g.h[p.id].length) { log(g, `${p.name} is out of cards!`); g.pend = p.id; } // no timer: everyone else must bluff or pass
   g.ev = { n: g.n, k: 'play', by: p.id, c: ids.length };
@@ -147,6 +167,8 @@ function doBluff(l, p) {
   const x = g.last, by = l.ps.find(q => q.id === x.by);
   const ok = x.ids.every(i => isRank(l, i, x.rank));
   const loser = ok ? p : by;
+  (l.mem = l.mem || {})[loser.id] = l.mem[loser.id] || new Set(); x.ids.forEach(i => l.mem[loser.id].add(i)); // everyone saw these cards
+  g.hold = Date.now() + 3600;
   g.h[loser.id].push(...g.pile);
   g.rev = { ids: x.ids, rank: x.rank, ok, by: by.name, caller: p.name, loser: loser.id };
   g.ev = { n: g.n, k: 'bluff', by: p.id, target: by.id, loser: loser.id, ok, ids: x.ids };
@@ -207,7 +229,7 @@ function handle(ws, m) {
     case 'create': {
       if (l) return;
       let code; do { code = rid(2); } while (L.has(code));
-      const nl = { code, host: p.id, ps: [p], set: { wild: true, level: 'smart', speed: 'slow' }, g: null, res: '', spec: [] };
+      const nl = { code, host: p.id, ps: [p], set: { wild: true, level: 'smart', speed: 'fast' }, g: null, res: '', spec: [] };
       L.set(code, nl); p.l = nl; p.pid = p.pid || rid(8); P.set(p.pid, p); push(nl); break;
     }
     case 'join': {
@@ -247,9 +269,9 @@ function handle(ws, m) {
       for (let i = d.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
       const h = {}; l.ps.forEach(q => h[q.id] = []);
       d.forEach((c, i) => h[l.ps[i % l.ps.length].id].push(c));
-      l.res = ''; l.wid = null;
+      l.res = ''; l.wid = null; l.mem = {};
       l.g = { h, order: l.ps.map(q => q.id), turn: l.ps[0].id, pile: [], last: null, passes: 0, log: ['Match started'], rev: null, pend: null, auto: null, rank: null, n: 0, tn: -1 };
-      push(l); break;
+      l.g.hold = Date.now() + Math.min(3, Math.ceil(24 / l.ps.length)) * l.ps.length * 70 + 1200; push(l); break;
     }
     case 'play': doPlay(l, p, m.cards, m.rank); break;
     case 'pass': doPass(l, p); break;
