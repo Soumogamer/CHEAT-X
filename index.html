@@ -179,13 +179,13 @@ function room(){const L=S.L;if(!L)return'';const g=L.g,nm=id=>(L.players.find(p=
   let h=`<div class="hud-top np"><button class="ib" onclick="tx({t:'leave'})" aria-label="Leave">${ic('back')}</button><span class="sp"></span>${L.watch?'':`<button class="ib ${mt&&!S.mute?'on':''}" onclick="mic()" aria-label="Voice chat">${ic(mt&&!S.mute?'mic':'micoff')}</button>`}<button class="ib" onclick="S.chat=!S.chat;R()" aria-label="Chat">${ic('chat')}</button><button class="ib" onclick="sheet('help')" aria-label="How to play">${ic('help')}</button>${fsBtn()}${rotBtn()}<button class="ib" onclick="sheet('set')" aria-label="Settings">${ic('gear')}</button></div>`;
   if(S.chat)h+=`<div class="chips np">${CH.map(c=>`<button class="mc sm" onclick="tx({t:'emo',e:'${c}'})">${c}</button>`).join('')}</div>`;
   if(!g)return h+`<div class="hud-bot np"><div class="mc-panel"><div class="st"><b class="ser">${L.watch?'Watching ':''}${esc(nm(L.host)||'')}'s Room</b><span class="mu">${L.players.length}/10${L.specN?' · '+L.specN+' watching':''}</span></div>${L.res?`<p class="mu">${esc(L.res)}</p>`:''}
-    ${host?`<div style="display:flex">${L.players.length<10?`<button class="mc" style="flex:1" onclick="tx({t:'bot',op:'add'})">Add Bot</button>`:''}${L.players.some(p=>p.bot)?`<button class="mc" style="flex:1" onclick="tx({t:'bot',op:'del'})">Remove Bot</button>`:''}</div><button class="mc go" onclick="tx({t:'start'})" ${L.players.length<2?'disabled':''}>Start Game</button>`:`${L.watch&&L.players.length<10?`<button class="mc go" onclick="tx({t:'sit'})">Take a Seat</button>`:''}<p class="mu" style="text-align:center">Waiting for the host to start</p>`}</div></div>`;
+    ${host?`<div style="display:flex">${L.players.length<10?`<button class="mc" style="flex:1" onclick="tx({t:'bot',op:'add'})">Add Bot</button>`:''}${L.players.some(p=>p.bot)?`<button class="mc" style="flex:1" onclick="tx({t:'bot',op:'del'})">Remove Bot</button>`:''}</div><button class="mc go" onclick="sheet('rules')" ${L.players.length<2?'disabled':''}>Start Game</button>`:`${L.watch&&L.players.length<10?`<button class="mc go" onclick="tx({t:'sit'})">Take a Seat</button>`:''}<p class="mu" style="text-align:center">Waiting for the host to start</p>`}</div></div>`;
   const rv=g.rev&&!g.last?`<div class="msg mc-panel np">${esc(g.rev.caller)} called bluff.<br><b style="color:${g.rev.ok?'#8fe3b0':'#ff9a9a'}">${g.rev.ok?'It was true.':'It was a bluff!'}</b> ${esc(nm(g.rev.loser))} takes the pile.<br>${esc(nm(g.rev.next))} starts.</div>`:'';
   const left=Math.max(0,g.left-(Date.now()-S.at));
   h+=rv+`<div class="hud-bot np"><div class="st"><span class="ser">${g.pend?'Last cards · ':''}${mine?'Your turn':esc(nm(g.turn))+"'s turn"}</span><span class="mu">${L.specN?L.specN+' watching · ':''}<span id="cd">${Math.ceil(left/1000)}s</span></span></div><div class="tm"><i id="tbar" style="width:${left/450}%"></i></div>`;
   if(!L.watch){
     if(cur)h+=g.rank==null?`<div class="hint">${S.sel.size?'Claiming <b>'+(S.rk!=null?RK[S.rk]:'?')+'</b>. Tap a rank to change it':'Tap your cards, then press Play'}</div><div class="rkbar">${RK.map((r,k)=>`<b class="${S.rk===k?'on':''}" onclick="pickRk(${k})">${r}</b>`).join('')}</div>`:`<div class="hint">You must claim <b>${RK[g.rank]}</b></div>`;
-    h+=`<div class="acts">${mine&&g.last&&g.last.by!=L.me?`<button class="mc red" onclick="tx({t:'bluff'})">Bluff</button>`:''}${mine&&g.last?`<button class="mc" onclick="tx({t:'pass'})">Pass</button>`:''}${cur?`<button class="mc go" onclick="doPlay()" ${S.sel.size&&cr()!=null?'':'disabled'}>Play ${S.sel.size||''}${cr()!=null?' as '+RK[cr()]:''}</button>`:''}</div>`}
+    h+=`<div class="acts">${g.last&&g.last.by!=L.me&&((L.set&&L.set.rule)==='classic'||mine)?`<button class="mc red" onclick="tx({t:'bluff'})">Call Bluff</button>`:''}${mine&&g.last?`<button class="mc" onclick="tx({t:'pass'})">Pass</button>`:''}${cur?`<button class="mc go" onclick="doPlay()" ${S.sel.size&&cr()!=null?'':'disabled'}>Play ${S.sel.size||''}${cr()!=null?' as '+RK[cr()]:''}</button>`:''}</div>`}
   return h+'</div>'}
 function pickRk(i){S.rk=i;S.rkAuto=0;snd('pick');R()}
 const V={menu,skins,play,room};
@@ -195,8 +195,13 @@ function R(){const u=$('#ui');u.innerHTML=(S.e3?'<div class="ban">3D engine fail
 const onoff=b=>b?'ON':'OFF';
 function sheet(n){S.sheet=n;snd('click');SH()}
 function openRank(){S.sheet='rank';tx({t:'rank'});SH()}
+function startWithRule(rule){S.sheet='';SH();tx({t:'start',rule})}
 function SH(){const e=$('#sheet');if(!S.sheet){e.innerHTML='';return}const L=S.L,host=L&&L.host==L.me&&!L.g;let b;
-  if(S.sheet=='help')b=`<h3>How to Play</h3>`+['Up to 10 players sit around the table. With more than 5 players two decks are used.','The first player of a round picks a rank (A to K) and puts cards face down, saying they are that rank.','The next player must claim the same rank: play cards, pass, or call bluff. Only the next player can call bluff.','On a bluff call the cards are shown. If every card matched, the caller takes the pile and the player starts the next round. If not, the player takes the pile and the caller starts.','If everyone passes, the pile is cleared and the next player starts a new round.','Empty your hand to win. You have 45 seconds per turn.','Tap cards to pick them, then swipe up or press Play.'].map(t=>`<p>- ${t}</p>`).join('')+`<button class="mc" onclick="sheet('')">Done</button>`;
+  if(S.sheet=='rules')b=`<h3>Choose Rules</h3><p class="mu" style="text-align:center">Choose how bluff calls work for this match.</p>
+<button class="mc go" onclick="startWithRule('classic')">Classic Rules</button><p>Any player may call bluff on the latest play.</p>
+<button class="mc" onclick="startWithRule('my')">My Rules</button><p>Only the next player in turn may call bluff.</p>
+<button class="mc" onclick="sheet('')">Cancel</button>`;
+  else if(S.sheet=='help')b=`<h3>How to Play</h3>`+['Up to 10 players sit around the table. With more than 5 players two decks are used.','The first player of a round picks a rank (A to K) and puts cards face down, saying they are that rank.','The next player must claim the same rank: play cards, pass, or call bluff. Classic Rules lets anyone call bluff; My Rules lets only the next player call.','On a bluff call the cards are shown. If every card matched, the caller takes the pile and the player starts the next round. If not, the player takes the pile and the caller starts.','If everyone passes, the pile is cleared and the next player starts a new round.','Empty your hand to win. You have 45 seconds per turn.','Tap cards to pick them, then swipe up or press Play.'].map(t=>`<p>- ${t}</p>`).join('')+`<button class="mc" onclick="sheet('')">Done</button>`;
   else if(S.sheet=='rank')b=`<h3>Leaderboard</h3>`+(S.rank.length?S.rank.map((u,i)=>`<div class="mc-row"><span>${i+1}. ${esc(u.name)}</span><span>${u.w} wins</span></div>`).join(''):'<p class="mu">No winners yet. Create an account to appear here.</p>')+`<button class="mc" onclick="sheet('')">Done</button>`;
   else if(S.sheet=='acct')b=`<h3>Account</h3>${S.me.uid?`<p>Signed in as <b>${esc(S.me.uid)}</b></p><button class="mc red" onclick="out()">Log out</button>`:`<p class="mu">Sign in to keep your wins on any phone.</p><input id="u" class="mc-in" placeholder="ID" autocapitalize="none"><input id="p" class="mc-in" type="password" placeholder="Password"><button class="mc" onclick="acct('login')">Log in</button><button class="mc go" onclick="acct('signup')">Create account</button>`}<button class="mc" onclick="sheet('set')">Back</button>`;
   else b=`<h3>Settings</h3><button class="mc" onclick="setMusic()">Music: ${onoff(S.music)}</button><input type="range" min="0" max="1" step=".05" value="${S.mvol}" oninput="setMvol(this.value)">
@@ -245,7 +250,7 @@ function closePc(k){const pc=pcs[k];if(pc){clearInterval(pc.iv);pc.close()}delet
 function initD3(){
 if(D3||!window.THREE)return;const T3=THREE,cvs=$('#cv');let rd;
 try{rd=new T3.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'})}catch(e){S.e3=1;R();return}
-const maxPR=()=>S.q=='high'?Math.min(devicePixelRatio||1,2.25):1;let PR=maxPR(),ema=33,fcount=0;rd.setPixelRatio(PR);const ANI=rd.capabilities.getMaxAnisotropy?Math.min(4,rd.capabilities.getMaxAnisotropy()):1;
+const maxPR=()=>{const landscape=innerWidth>innerHeight;return S.q=='high'?Math.min(devicePixelRatio||1,landscape?1.5:1.8):(landscape?1.15:1)};let PR=maxPR(),ema=33,fcount=0;rd.setPixelRatio(PR);const ANI=rd.capabilities.getMaxAnisotropy?Math.min(4,rd.capabilities.getMaxAnisotropy()):1;
 const sc=new T3.Scene(),cam=new T3.PerspectiveCamera(50,1,.05,80),amb=new T3.AmbientLight(0xffffff,.9),key=new T3.PointLight(0xffd9a0,0,14),sun=new T3.DirectionalLight(0xffffff,.5);
 key.position.set(0,2.3,0);sun.position.set(3,6,4);sc.add(amb,key,sun,cam);
 const mats={},mt3=c=>mats[c]||(mats[c]=new T3.MeshLambertMaterial({color:c}));
@@ -503,7 +508,7 @@ function buildEnv(n){if(E)sc.remove(E);E=new T3.Group();sc.add(E);if(n!='garden'
 const orb={y:0,p:0};let mode='',mkey='';
 function place(){const th=Math.tan(cam.fov*Math.PI/360),a=cam.aspect,ext=(Rs+.55)*(a<1?1.12:1),d=Math.max(3,ext/(th*a),ext*.95/(th*.66)),ph=(47+orb.p*57)*Math.PI/180,tz=a<1?.95:.5,ty=.5;
   cam.position.set(Math.sin(orb.y)*Math.cos(ph)*d,ty+Math.sin(ph)*d,tz+Math.cos(orb.y)*Math.cos(ph)*d);cam.lookAt(0,ty,tz)}
-function fit(){const W=innerWidth,H=innerHeight;rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<.8?58:48;cam.updateProjectionMatrix();if(mode=='room')place();if(typeof RR=='function')RR()}
+function fit(){const W=innerWidth,H=innerHeight,targetPR=maxPR();if(Math.abs(PR-targetPR)>.05){PR=targetPR;rd.setPixelRatio(PR)}rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<.8?58:48;cam.updateProjectionMatrix();if(mode=='room')place();if(typeof RR=='function')RR()}
 /* hand of cards, shown in 3D in front of the camera */
 const hand={g:new T3.Group(),m:{}};cam.add(hand.g);hand.g.visible=false;
 const HG=new T3.PlaneGeometry(.17,.24),bM={};const bmat=f=>bM[f%54]||(bM[f%54]=new T3.MeshBasicMaterial({map:cardTex(f,1),transparent:true,alphaTest:.45}));
@@ -523,11 +528,12 @@ cvs.addEventListener('pointerup',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.
 addEventListener('resize',fit);
 /* render loop: 30 fps on Low, 60 on High */
 let last=0;
-function loop(now){requestAnimationFrame(loop);const dt=now-last;if(dt<(S.q=='high'?14:32))return;last=now;ema+=(Math.min(dt,120)-ema)*.08;if(++fcount%90==0){const mx=maxPR();if(ema>(S.q=='high'?34:50)&&PR>1){PR=Math.max(1,PR-.25);rd.setPixelRatio(PR);fit()}else if(ema<(S.q=='high'?22:36)&&PR<mx){PR=Math.min(mx,PR+.25);rd.setPixelRatio(PR);fit()}}tick(now);const t=now/1000;
+function loop(now){requestAnimationFrame(loop);const dt=now-last;const landscape=innerWidth>innerHeight;
+  if(dt<(landscape?33:(S.q=='high'?20:34)))return;last=now;ema+=(Math.min(dt,120)-ema)*.08;if(++fcount%120==0){const mx=maxPR(),floor=innerWidth>innerHeight?1.1:1;if(ema>(S.q=='high'?42:55)&&PR>floor){PR=Math.max(floor,PR-.1);rd.setPixelRatio(PR);fit()}else if(ema<(S.q=='high'?25:38)&&PR<mx){PR=Math.min(mx,PR+.1);rd.setPixelRatio(PR);fit()}}tick(now);const t=now/1000;
   if(mode=='pano'){const a=t*.07,fv=cam.aspect<.8?62:48;if(cam.fov!=fv){cam.fov=fv;cam.updateProjectionMatrix()}cam.position.set(Math.sin(a)*4.4,2.7,Math.cos(a)*4.4);cam.lookAt(0,cam.aspect<.8?1.5:.7,0)}
   else if(mode=='skin'){if(cam.fov!=50){cam.fov=50;cam.updateProjectionMatrix()}const a=t*.6+Math.PI;cam.position.set(Math.sin(a)*2,1.2,Rs+Math.cos(a)*2);cam.lookAt(0,.45,Rs)}
   Object.values(chars).forEach(c=>animChar(c,now,t));
-  clouds.forEach(m=>{m.position.x+=.004;if(m.position.x>14)m.position.x=-14});
+  if(innerWidth<=innerHeight)clouds.forEach(m=>{m.position.x+=.004;if(m.position.x>14)m.position.x=-14});
   Object.values(hand.m).forEach(m=>{const u=m.userData;if(now<u.w)return;m.position.x+=(u.tx-m.position.x)*.25;m.position.y+=(u.ty-m.position.y)*.25;m.position.z=u.tz});
   const s=1+.06*Math.sin(t*4);ring.scale.set(s,s,s);rd.render(sc,cam)}
 requestAnimationFrame(loop);

@@ -82,14 +82,16 @@ function suspect(l, g, b) { // chance that the last claim is a lie
 }
 function callDecision(l, g, b) {
   if (g.pend) return true; const p = suspect(l, g, b); if (b.lvl === 'easy') return Math.random() < p;
-  const thr = 0.5 + Math.min(0.15, g.pile.length / 70) - (g.h[g.last.by].length <= 2 ? 0.2 : 0);
-  return p > thr + (Math.random() - 0.5) * 0.12;
+  const thr = 0.72 + Math.min(0.08, g.pile.length / 100) - (g.h[g.last.by].length <= 2 ? 0.08 : 0);
+  return p > thr + (Math.random() - 0.5) * 0.16;
 }
 function botAct(l, b) {
   const g = l.g; if (!g || g.turn !== b.id) return;
   if (g.pend) return doBluff(l, b);
   const h = g.h[b.id], smart = b.lvl !== 'easy', tot = (l.set.wild ? 6 : 4) * (l.decks || 1);
   if (g.last && g.last.by !== b.id && callDecision(l, g, b)) return doBluff(l, b);
+  // Give bots a real pass option even when they hold a matching card.
+  if (g.last && g.last.by !== b.id && Math.random() < (smart ? 0.22 : 0.30)) return doPass(l, b);
   const cnt = {}; h.forEach(c => { if (fc(c) < 52) cnt[fc(c) % 13] = (cnt[fc(c) % 13] || 0) + 1; });
   const jokers = h.filter(c => fc(c) >= 52), ranks = Object.keys(cnt).map(Number);
   let r = g.rank;
@@ -162,7 +164,8 @@ function doPass(l, p) {
   push(l);
 }
 function doBluff(l, p) {
-  const g = l.g; if (!g || !g.last || g.last.by === p.id || g.turn !== p.id) return;
+  const g = l.g; if (!g || !g.last || g.last.by === p.id) return;
+  if ((l.set.rule || 'my') !== 'classic' && g.turn !== p.id) return;
   g.pend = null; g.n++;
   const x = g.last, by = l.ps.find(q => q.id === x.by);
   const ok = x.ids.every(i => isRank(l, i, x.rank));
@@ -229,7 +232,7 @@ function handle(ws, m) {
     case 'create': {
       if (l) return;
       let code; do { code = rid(2); } while (L.has(code));
-      const nl = { code, host: p.id, ps: [p], set: { wild: true, level: 'smart', speed: 'fast' }, g: null, res: '', spec: [] };
+      const nl = { code, host: p.id, ps: [p], set: { wild: true, level: 'smart', speed: 'fast', rule: 'my' }, g: null, res: '', spec: [] };
       L.set(code, nl); p.l = nl; p.pid = p.pid || rid(8); P.set(p.pid, p); push(nl); break;
     }
     case 'join': {
@@ -263,6 +266,7 @@ function handle(ws, m) {
     }
     case 'start': {
       if (!l || g || l.host !== p.id) return;
+      if (m.rule === 'classic' || m.rule === 'my') l.set = { ...l.set, rule: m.rule };
       if (l.ps.length < 2) return err(p, 'Need at least 2 players');
       l.decks = Math.ceil(l.ps.length / 5); // one deck up to 5 players, two decks above
       const d = [...Array(54 * l.decks).keys()];
