@@ -5,8 +5,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--gold:#e3c27a}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,[contenteditable='true']{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+html,body,#ui,#ui * ,#sheet,#sheet *{ -webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+input,textarea,[contenteditable='true']{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+::selection{background:transparent;color:inherit}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0e16;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;image-rendering:auto}
 #ui{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:auto}
@@ -43,8 +45,8 @@ button,input{font-family:inherit}
 .msg{position:fixed;left:10px;right:10px;top:calc(58px + env(safe-area-inset-top));max-width:420px;margin:0 auto;text-align:center;font-size:13px;line-height:1.55}
 .chips{position:fixed;left:10px;right:10px;top:calc(56px + env(safe-area-inset-top));display:flex;gap:6px;overflow-x:auto}.chips .mc{flex:none;margin:0}
 .ban{position:fixed;left:10px;right:10px;bottom:10px;background:rgba(160,100,30,.78);border-radius:16px;padding:10px;text-align:center;font-size:12px;z-index:5}
-.ov{position:fixed;inset:0;background:rgba(5,8,14,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:10px}
-.dlg{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(30,36,52,.88),rgba(16,20,32,.9));border:1px solid rgba(255,255,255,.2);border-radius:26px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.ov{position:fixed;inset:0;background:rgba(5,8,14,.78);z-index:40;display:flex;align-items:center;justify-content:center;padding:10px}
+.dlg{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(30,36,52,.98),rgba(12,16,27,.985));border:1px solid rgba(255,255,255,.2);border-radius:26px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
 .dlg .mc{max-width:none}.dlg input[type=range]{width:100%;accent-color:#e3c27a}
 .dlg h3{margin:0 0 12px;text-align:center;font-size:26px;font-weight:600;letter-spacing:.06em}.dlg p{font-size:13px;line-height:1.6;margin:8px 0}
 .skin-bot{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto}
@@ -257,10 +259,10 @@ function closePc(k){const pc=pcs[k];if(pc){clearInterval(pc.iv);pc.close()}delet
 function initD3(){
 if(D3||!window.THREE)return;const T3=THREE,cvs=$('#cv');let rd;
 try{rd=new T3.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'})}catch(e){S.e3=1;R();return}
-const maxPR=()=>Math.min(devicePixelRatio||1,2); // retain device-resolution rendering for crisp edges
+const maxPR=()=>Math.min(devicePixelRatio||1,2); // crisp device-resolution rendering
 const targetFPS=()=>Math.min(+(localStorage.fps||60),120);let PR=maxPR(),ema=33,fcount=0;rd.setPixelRatio(PR);const ANI=rd.capabilities.getMaxAnisotropy?Math.min(8,rd.capabilities.getMaxAnisotropy()):1;
 rd.outputColorSpace=T3.SRGBColorSpace;rd.toneMapping=T3.NoToneMapping;rd.toneMappingExposure=1;rd.setClearColor(0x79b95a,1);
-const sc=new T3.Scene(),cam=new T3.PerspectiveCamera(50,1,.05,80),amb=new T3.AmbientLight(0xffffff,.9),key=new T3.PointLight(0xffd9a0,0,14),sun=new T3.DirectionalLight(0xffffff,.5);
+const sc=new T3.Scene(),cam=new T3.PerspectiveCamera(50,1,.05,80),amb=new T3.AmbientLight(0xffffff,1.12),key=new T3.PointLight(0xffd9a0,0,14),sun=new T3.DirectionalLight(0xffffff,.72);
 key.position.set(0,2.3,0);sun.position.set(3,6,4);sc.add(amb,key,sun,cam);
 const mats={},mt3=c=>mats[c]||(mats[c]=new T3.MeshLambertMaterial({color:c}));
 const tex=(w,h,fn,rep,lin)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T3.CanvasTexture(c);t.anisotropy=ANI;t.magFilter=T3.LinearFilter;t.minFilter=T3.LinearMipmapLinearFilter;if(rep){t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(rep,rep)}return t};
@@ -491,7 +493,7 @@ const sph=(g,c,x,y,z,sx=1,sy=1,sz=1)=>{const o=new T3.Mesh(g,mt3(c));o.position.
 function buildEnv(n){if(E)sc.remove(E);E=new T3.Group();sc.add(E);if(n!='garden'&&n!='city'&&n!='casino')n='lounge';S.env=n;
   const casino=n=='casino',room=n=='lounge'||casino,cfg={lounge:['#e9a77a','wood',.62,'#ffd9a0',1,'#7a3b3b'],casino:['#1a0508','carpet',.6,'#ffcf70',1.1,'#c9a24b'],garden:['#f3cfa8','grass',1,'#ffe2b0',0,'#8a6a45'],city:['#0b0d22','concrete',.55,'#ff7be0',1,'#2a2c35']}[n];
   sc.background=n=='garden'?skyTex('#4a78b8','#f0b58a','#fbe3c0'):n=='lounge'?skyTex('#2a2438','#7a5a5a','#c98a6a'):new T3.Color(cfg[0]);
-  sc.fog=n=='city'?new T3.Fog(cfg[0],9,26):n=='garden'?new T3.Fog('#f3cfa8',16,38):null;deck.material=(n=='lounge'||n=='casino')?rugM:flatM;flatM.color.set(cfg[5]);
+  sc.fog=n=='city'?new T3.Fog(cfg[0],12,34):null;deck.material=(n=='lounge'||n=='casino')?rugM:flatM;flatM.color.set(cfg[5]);
   amb.intensity=cfg[2];key.color.set(cfg[3]);key.intensity=cfg[4];sun.intensity=n=='garden'?.65:0;sun.color.set('#ffd9a8');
   const fl=new T3.Mesh(new T3.PlaneGeometry(40,40),new T3.MeshLambertMaterial({map:FL[cfg[1]]()}));fl.rotation.x=-Math.PI/2;E.add(fl);
   if(room){const wc=casino?'#5a0d18':'#8a7662';
@@ -523,7 +525,7 @@ const hand={g:new T3.Group(),m:{}};cam.add(hand.g);hand.g.visible=false;
 const HG=new T3.PlaneGeometry(.205,.29),bM={};const bmat=f=>bM[f%54]||(bM[f%54]=new T3.MeshBasicMaterial({map:cardTex(f,1),transparent:true,alphaTest:.45}));
 function setHand(ids,sel){if(!ids||mode!='room'){hand.g.visible=false;return}hand.g.visible=true;const now=performance.now();
   Object.keys(hand.m).forEach(k=>{if(!ids.includes(+k)){hand.g.remove(hand.m[k]);delete hand.m[k]}});
-  const f=id=>id%54>=52?99:(id%54)%13*4+((id%54)/13|0),A=[...ids].sort((a,b)=>f(a)-f(b)),n=A.length,hh=1.5*Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect,wide=cam.aspect>1.3,k=wide?.86:1,span=wide?hw*.90:hw*1.88,cx=wide?-hw*.52:0,cardW=.205*k,sp=Math.min(.19*k,Math.max(.038*k,(span-cardW)/Math.max(n-1,1)));
+  const f=id=>id%54>=52?99:(id%54)%13*4+((id%54)/13|0),A=[...ids].sort((a,b)=>f(a)-f(b)),n=A.length,hh=1.5*Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect,wide=cam.aspect>1.3,k=wide?.78:1,cardW=.205*k,span=wide?hw*.86:hw*1.82,cx=wide?-hw*.53:0,sp=Math.min(cardW*.78,Math.max(cardW*.30,(span-cardW)/Math.max(n-1,1)));
   A.forEach((id,i)=>{let m=hand.m[id];if(!m){m=new T3.Mesh(HG,bmat(id));m.position.set(0,-hh*1.5,-1.5);m.userData={id,w:Math.max(hwait,now)+i*35};hand.g.add(m);hand.m[id]=m}
     m.scale.setScalar(k);m.userData.tx=cx+(i-(n-1)/2)*sp;m.userData.ty=(wide?-hh*.48:-hh*.35)+(sel.has(id)?.12*k:0);m.userData.tz=-1.5+i*.002})}
 const ray=new T3.Raycaster(),nd=new T3.Vector2();let dr=null,lt=0;
@@ -569,8 +571,10 @@ buildEnv(S.env);fit();R()}
 
 
 document.addEventListener('fullscreenchange',()=>RR());
-document.addEventListener('contextmenu',e=>{if(!e.target.matches('input,textarea,[contenteditable="true"]'))e.preventDefault()});
-document.addEventListener('selectstart',e=>{if(!e.target.matches('input,textarea,[contenteditable="true"]'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(!e.target.matches('input,textarea,[contenteditable="true"]')){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('selectstart',e=>{if(!e.target.matches('input,textarea,[contenteditable="true"]')){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('selectionchange',()=>{const a=document.activeElement;if(a&&a.matches('input,textarea,[contenteditable="true"]'))return;const sel=window.getSelection&&window.getSelection();if(sel&&sel.rangeCount)sel.removeAllRanges()});
+document.addEventListener('touchstart',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]')){document.documentElement.style.webkitTouchCallout='none'}},{passive:true});
 R();conn();
 setInterval(()=>{const g=S.L&&S.L.g;if(g&&S.scr=='room'){const r=Math.max(0,g.left-(Date.now()-S.at)),e=$('#cd'),b=$('#tbar');if(e)e.textContent=Math.ceil(r/1000)+'s';if(b){b.style.width=r/450+'%';b.style.background=r<10000?'#d32121':'#7fd321'}}},300);
 setInterval(()=>{if(S.scr=='play'&&S.on)tx({t:'list'});if(S.scr=='room')peers()},3000);
