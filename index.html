@@ -541,13 +541,16 @@ function setHand(ids,sel){if(!ids||mode!='room'){hand.g.visible=false;return}han
 const ray=new T3.Raycaster(),nd=new T3.Vector2();let dr=null,lt=0;
 cvs.addEventListener('pointerdown',e=>{nd.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);let hit=null;
   if(hand.g.visible){ray.setFromCamera(nd,cam);const h=ray.intersectObjects(Object.values(hand.m).filter(m=>m.visible));if(h.length)hit=h[0].object.userData.id}
-  const inHand=hand.g.visible&&e.clientY>innerHeight*.66;
-  dr={x:e.clientX,y:e.clientY,t:performance.now(),hit,scrolling:inHand,oy:orb.y,op:orb.p,scroll0:hand.scroll};cvs.setPointerCapture(e.pointerId)});
+  /* Treat card taps AND drags as hand gestures. The old fixed 66%-height
+     threshold missed the hand in landscape, so horizontal swipes never scrolled. */
+  const handZone=hand.g.visible && e.clientY>innerHeight*(cam.aspect>1.3?.42:.58);
+  const inHand=hand.g.visible&&(hit!==null||handZone);
+  dr={x:e.clientX,y:e.clientY,t:performance.now(),hit,scrolling:inHand,oy:orb.y,op:orb.p,scroll0:hand.scroll,moved:false};cvs.setPointerCapture(e.pointerId)});
 cvs.addEventListener('pointermove',e=>{if(!dr||mode!='room')return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
-  if(dr.scrolling&&hand.maxScroll>0&&Math.abs(dx)>5){const worldPerPx=hand.span/Math.max(innerWidth,1);hand.scroll=Math.max(0,Math.min(hand.maxScroll,dr.scroll0-dx*worldPerPx/hand.cardStep));const ids=curL&&curL.g&&curL.g.hand;if(ids)setHand(ids,S.sel);return}
+  if(dr.scrolling&&hand.maxScroll>0&&Math.abs(dx)>5){dr.moved=true;const worldPerPx=hand.span/Math.max(innerWidth,1);const sensitivity=cam.aspect>1.3?1.35:1.15;hand.scroll=Math.max(0,Math.min(hand.maxScroll,dr.scroll0-dx*worldPerPx/hand.cardStep*sensitivity));const ids=curL&&curL.g&&curL.g.hand;if(ids)setHand(ids,S.sel);return}
   if(dr.hit==null&&!dr.scrolling){orb.y=Math.max(-.7,Math.min(.7,dr.oy-dx*.005));orb.p=Math.max(-.3,Math.min(.35,dr.op+dy*.003));place()}});
 cvs.addEventListener('pointerup',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
-  if(dr.scrolling&&Math.abs(dx)>8){dr=null;return}
+  if(dr.scrolling&&(dr.moved||Math.abs(dx)>8)){dr=null;return}
   if(dr.hit!=null){if(Math.abs(dy)<10&&Math.abs(dx)<10)tg3(dr.hit);else if(dy<-70)swipePlay()}
   else if(performance.now()-dr.t<220&&Math.abs(dx)<6&&Math.abs(dy)<6){if(performance.now()-lt<350){orb.y=orb.p=0;place()}lt=performance.now()}dr=null});
 cvs.addEventListener('wheel',e=>{if(!hand.g.visible||!hand.maxScroll)return;e.preventDefault();hand.scroll=Math.max(0,Math.min(hand.maxScroll,hand.scroll+Math.sign(e.deltaY||e.deltaX)*2));if(curL&&curL.g)setHand(curL.g.hand,S.sel)},{passive:false});
