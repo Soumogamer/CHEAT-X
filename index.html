@@ -5,7 +5,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--gold:#e3c27a}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable='true']{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0e16;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;image-rendering:auto}
 #ui{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:auto}
@@ -50,7 +51,7 @@ button,input{font-family:inherit}
 .arrows{display:flex;align-items:center;justify-content:space-between;margin:6px 0}.arrows .mc{margin:0}
 .step{display:flex;align-items:center;gap:6px}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(10,14,22,.82);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:9px 16px;display:none;z-index:60;font-size:13px;max-width:90%;text-align:center}
-@media (orientation:landscape) and (max-height:520px){.hud-bot{left:auto;right:10px;width:300px;max-width:300px}.rkbar{flex-wrap:wrap;overflow:visible}.rkbar b{width:42px;height:42px;font-size:18px}.acts .mc{padding:12px 6px;font-size:16px}.hud-bot{width:min(48vw,440px);right:10px}.rkbar{gap:8px}.rkbar b{width:44px;height:44px}.hint{font-size:14px}.msg{top:54px}}
+@media (orientation:landscape) and (max-height:520px){.hud-bot{left:auto;right:10px;width:46vw;max-width:46vw}.rkbar{flex-wrap:wrap;overflow:visible}.rkbar b{width:42px;height:42px;font-size:18px}.acts .mc{padding:12px 6px;font-size:16px}.hud-bot{width:min(46vw,440px);right:10px}.rkbar{gap:8px}.rkbar b{width:44px;height:44px}.hint{font-size:14px}.msg{top:54px}}
 </style></head><body>
 <canvas id="cv"></canvas><div id="ui"></div><div id="sheet"></div><div id="toast"></div>
 <script>
@@ -206,15 +207,15 @@ function SH(){const e=$('#sheet');if(!S.sheet){e.innerHTML='';return}const L=S.L
 <button class="mc go" onclick="startWithRule('classic')">Classic Rules</button><p>Any player may call bluff on the latest play.</p>
 <button class="mc" onclick="startWithRule('my')">My Rules</button><p>Only the next player in turn may call bluff.</p>
 <button class="mc" onclick="sheet('')">Cancel</button>`;
-  else if(S.sheet=='help')b=`<h3>How to Play</h3>`+['Up to 10 players sit around the table. With more than 5 players two decks are used.','The first player of a round picks a rank (A to K) and puts cards face down, saying they are that rank.','The next player must claim the same rank: play cards, pass, or call bluff. Classic Rules lets anyone call bluff; My Rules lets only the next player call.','On a bluff call the cards are shown. If every card matched, the caller takes the pile and the player starts the next round. If not, the player takes the pile and the caller starts.','If everyone passes, the pile is cleared and the next player starts a new round.','Empty your hand to win. You have 45 seconds per turn.','Tap cards to pick them, then swipe up or press Play.'].map(t=>`<p>- ${t}</p>`).join('')+`<button class="mc" onclick="sheet('')">Done</button>`;
+  else if(S.sheet=='help')b=`<h3>How to Play</h3>`+['Up to 10 players sit around the table. With more than 5 players two decks are used.','The first player of a round picks a rank (A to K) and puts cards face down, saying they are that rank.','The next player must claim the same rank: play cards, pass, or call bluff. Classic Rules lets anyone call bluff; My Rules lets only the next player call.','On a bluff call the cards are shown. If every card matched, the caller takes the pile and the player starts the next round. If not, the player takes the pile and the caller starts.','If everyone passes, the pile is cleared and the next player starts a new round.','Empty your hand to win. You have 45 seconds per turn.','Tap cards to pick them, then swipe up or press Play.'].map(t=>`<p>- ${t}</p>`).join('')+`<button class="mc" onclick="sheet('set')">Back to Settings</button>`;
   else if(S.sheet=='rank')b=`<h3>Leaderboard</h3>`+(S.rank.length?S.rank.map((u,i)=>`<div class="mc-row"><span>${i+1}. ${esc(u.name)}</span><span>${u.w} wins</span></div>`).join(''):'<p class="mu">No winners yet. Create an account to appear here.</p>')+`<button class="mc" onclick="sheet('')">Done</button>`;
-  else if(S.sheet=='acct')b=`<h3>Account</h3>${S.me.uid?`<p>Signed in as <b>${esc(S.me.uid)}</b></p><button class="mc red" onclick="out()">Log out</button>`:`<p class="mu">Sign in to keep your wins on any phone.</p><input id="u" class="mc-in" placeholder="ID" autocapitalize="none"><input id="p" class="mc-in" type="password" placeholder="Password"><button class="mc" onclick="acct('login')">Log in</button><button class="mc go" onclick="acct('signup')">Create account</button>`}<button class="mc" onclick="sheet('set')">Back</button>`;
-  else b=`<h3>Settings</h3><button class="mc" onclick="setMusic()">Music: ${onoff(S.music)}</button><input type="range" min="0" max="1" step=".05" value="${S.mvol}" oninput="setMvol(this.value)">
-<button class="mc" onclick="setSnd()">Sound Effects: ${onoff(S.snd)}</button><input type="range" min="0" max="1" step=".05" value="${S.vol}" oninput="setVol(this.value)">
-<button class="mc" onclick="cycEnv()">Environment: ${({lounge:'Lounge',garden:'Garden',city:'City',casino:'Casino'})[S.env]}</button><button class="mc" onclick="setQ()">Graphics: ${S.q=='high'?'Sharp':'Smooth'}</button><button class="mc" onclick="setFPS()">Frame rate: ${localStorage.fps||60} FPS (60 / 120)</button>
-<button class="mc" onclick="rotate()">Landscape: ${onoff(S.rot)}</button>${L&&!L.watch?`<button class="mc" onclick="mic()">Voice Chat: ${mt?(S.mute?'MUTED':'LIVE'):'OFF'}</button>`:''}
-${L&&L.host==L.me?`<button class="mc" onclick="tx({t:'set',level:'${L.set.level=='easy'?'smart':'easy'}'})">Bots: ${L.set.level=='easy'?'Easy':'Smart'}</button><button class="mc" onclick="tx({t:'set',speed:'${({slow:'normal',normal:'fast',fast:'slow'})[L.set.speed||'fast']}'})">Bot Speed: ${({slow:'Slow',normal:'Normal',fast:'Fast'})[L.set.speed||'fast']}</button>${host?`<button class="mc" onclick="tx({t:'set',wild:${!L.set.wild}})">Jokers Wild: ${onoff(L.set.wild)}</button>`:''}`:''}
-<button class="mc" onclick="sheet('help')">How to Play</button><button class="mc" onclick="sheet('acct')">Account${S.me.uid?': '+esc(S.me.uid):''}</button><div class="mu" style="text-align:center">Progress: ${S.me.uid?(S.store=='cloud'?'saved in the cloud':'saved on this phone and server'):'sign in to save'}</div><button class="mc go" onclick="sheet('')">Done</button>`;
+  else if(S.sheet=='acct')b=`<h3>Account</h3>${S.me.uid?`<p>Signed in as <b>${esc(S.me.uid)}</b></p><button class="mc red" onclick="out()">Log out</button>`:`<p class="mu">Sign in to keep your wins on any phone.</p><input id="u" class="mc-in" placeholder="ID" autocapitalize="none"><input id="p" class="mc-in" type="password" placeholder="Password"><button class="mc" onclick="acct('login')">Log in</button><button class="mc go" onclick="acct('signup')">Create account</button>`}<button class="mc" onclick="sheet('set')">Back to Settings</button>`;
+  else if(S.sheet=='set')b=`<h3>Settings</h3><button class="mc" onclick="sheet('display')">Display</button><button class="mc" onclick="sheet('audio')">Audio</button><button class="mc" onclick="sheet('environment')">Environment</button><button class="mc" onclick="sheet('gameplay')">Gameplay</button><button class="mc" onclick="sheet('acct')">Account${S.me.uid?': '+esc(S.me.uid):''}</button><button class="mc" onclick="sheet('help')">How to Play</button><button class="mc go" onclick="sheet('')">Done</button>`;
+  else if(S.sheet=='display')b=`<h3>Settings › Display</h3><button class="mc" onclick="setQ()">Graphics: ${S.q=='high'?'Sharp':'Smooth'}</button><button class="mc" onclick="setFPS()">Frame rate: ${localStorage.fps||60} FPS (60 / 120)</button><button class="mc" onclick="rotate()">Landscape: ${onoff(S.rot)}</button><button class="mc" onclick="sheet('set')">Back to Settings</button>`;
+  else if(S.sheet=='audio')b=`<h3>Settings › Audio</h3><button class="mc" onclick="setMusic()">Music: ${onoff(S.music)}</button><label class="mu">Music volume</label><input type="range" min="0" max="1" step=".05" value="${S.mvol}" oninput="setMvol(this.value)"><button class="mc" onclick="setSnd()">Sound Effects: ${onoff(S.snd)}</button><label class="mu">Effects volume</label><input type="range" min="0" max="1" step=".05" value="${S.vol}" oninput="setVol(this.value)">${L&&!L.watch?`<button class="mc" onclick="mic()">Voice Chat: ${mt?(S.mute?'MUTED':'LIVE'):'OFF'}</button>`:''}<button class="mc" onclick="sheet('set')">Back to Settings</button>`;
+  else if(S.sheet=='environment')b=`<h3>Settings › Environment</h3><button class="mc" onclick="cycEnv()">Scene: ${({lounge:'Lounge',garden:'Garden',city:'City',casino:'Casino'})[S.env]}</button><button class="mc" onclick="sheet('set')">Back to Settings</button>`;
+  else if(S.sheet=='gameplay')b=`<h3>Settings › Gameplay</h3>${L&&L.host==L.me?`<button class="mc" onclick="tx({t:'set',level:'${L.set.level=='easy'?'smart':'easy'}'})">Bots: ${L.set.level=='easy'?'Easy':'Smart'}</button><button class="mc" onclick="tx({t:'set',speed:'${({slow:'normal',normal:'fast',fast:'slow'})[L.set.speed||'fast']}'})">Bot Speed: ${({slow:'Slow',normal:'Normal',fast:'Fast'})[L.set.speed||'fast']}</button>${host?`<button class="mc" onclick="tx({t:'set',wild:${!L.set.wild}})">Jokers Wild: ${onoff(L.set.wild)}</button>`:''}`:'<p class="mu">Gameplay options are available to the room host.</p>'}<button class="mc" onclick="sheet('set')">Back to Settings</button>`;
+  else b=`<h3>Settings</h3><button class="mc" onclick="sheet('set')">Open settings</button>`;
   e.innerHTML=`<div class="ov" onclick="if(event.target==this)sheet('')"><div class="dlg">${b}</div></div>`}
 const setSnd=()=>{S.snd=!S.snd;localStorage.snd=S.snd?1:0;snd('click');SH()};
 const setVol=v=>{S.vol=+v;localStorage.vol=v;snd('pick')};
@@ -258,7 +259,7 @@ if(D3||!window.THREE)return;const T3=THREE,cvs=$('#cv');let rd;
 try{rd=new T3.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'})}catch(e){S.e3=1;R();return}
 const maxPR=()=>Math.min(devicePixelRatio||1,2); // retain device-resolution rendering for crisp edges
 const targetFPS=()=>Math.min(+(localStorage.fps||60),120);let PR=maxPR(),ema=33,fcount=0;rd.setPixelRatio(PR);const ANI=rd.capabilities.getMaxAnisotropy?Math.min(8,rd.capabilities.getMaxAnisotropy()):1;
-rd.outputColorSpace=T3.SRGBColorSpace;rd.toneMapping=T3.ACESFilmicToneMapping;rd.toneMappingExposure=1.08;
+rd.outputColorSpace=T3.SRGBColorSpace;rd.toneMapping=T3.NoToneMapping;rd.toneMappingExposure=1;rd.setClearColor(0x79b95a,1);
 const sc=new T3.Scene(),cam=new T3.PerspectiveCamera(50,1,.05,80),amb=new T3.AmbientLight(0xffffff,.9),key=new T3.PointLight(0xffd9a0,0,14),sun=new T3.DirectionalLight(0xffffff,.5);
 key.position.set(0,2.3,0);sun.position.set(3,6,4);sc.add(amb,key,sun,cam);
 const mats={},mt3=c=>mats[c]||(mats[c]=new T3.MeshLambertMaterial({color:c}));
@@ -516,13 +517,13 @@ function buildEnv(n){if(E)sc.remove(E);E=new T3.Group();sc.add(E);if(n!='garden'
 const orb={y:0,p:0};let mode='',mkey='';
 function place(){const th=Math.tan(cam.fov*Math.PI/360),a=cam.aspect,ext=(Rs+.55)*(a<1?1.12:1),d=Math.max(3,ext/(th*a),ext*.95/(th*.66)),ph=(47+orb.p*57)*Math.PI/180,tz=a<1?.95:.5,ty=.5;
   cam.position.set(Math.sin(orb.y)*Math.cos(ph)*d,ty+Math.sin(ph)*d,tz+Math.cos(orb.y)*Math.cos(ph)*d);cam.lookAt(0,ty,tz)}
-function fit(){const W=innerWidth,H=innerHeight,targetPR=maxPR();if(Math.abs(PR-targetPR)>.05){PR=targetPR;rd.setPixelRatio(PR)}rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<.8?58:48;cam.updateProjectionMatrix();if(mode=='room')place();if(typeof RR=='function')RR()}
+function fit(){const W=innerWidth,H=innerHeight,targetPR=maxPR();if(Math.abs(PR-targetPR)>.05){PR=targetPR;rd.setPixelRatio(PR)}rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<.8?58:48;cam.updateProjectionMatrix();if(mode=='room'){place();if(typeof hand!='undefined'&&hand.g.visible&&curL&&curL.g)setHand(curL.g.hand,S.sel)}if(typeof RR=='function')RR()}
 /* hand of cards, shown in 3D in front of the camera */
 const hand={g:new T3.Group(),m:{}};cam.add(hand.g);hand.g.visible=false;
 const HG=new T3.PlaneGeometry(.205,.29),bM={};const bmat=f=>bM[f%54]||(bM[f%54]=new T3.MeshBasicMaterial({map:cardTex(f,1),transparent:true,alphaTest:.45}));
 function setHand(ids,sel){if(!ids||mode!='room'){hand.g.visible=false;return}hand.g.visible=true;const now=performance.now();
   Object.keys(hand.m).forEach(k=>{if(!ids.includes(+k)){hand.g.remove(hand.m[k]);delete hand.m[k]}});
-  const f=id=>id%54>=52?99:(id%54)%13*4+((id%54)/13|0),A=[...ids].sort((a,b)=>f(a)-f(b)),n=A.length,hh=1.5*Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect,wide=cam.aspect>1.3,k=wide?1.12:1,span=wide?hw*1.78:hw*1.88,cx=wide?-hw*.12:0,sp=Math.min(.19*k,Math.max(.052*k,(span-.205*k)/Math.max(n-1,1)));
+  const f=id=>id%54>=52?99:(id%54)%13*4+((id%54)/13|0),A=[...ids].sort((a,b)=>f(a)-f(b)),n=A.length,hh=1.5*Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect,wide=cam.aspect>1.3,k=wide?.86:1,span=wide?hw*.90:hw*1.88,cx=wide?-hw*.52:0,cardW=.205*k,sp=Math.min(.19*k,Math.max(.038*k,(span-cardW)/Math.max(n-1,1)));
   A.forEach((id,i)=>{let m=hand.m[id];if(!m){m=new T3.Mesh(HG,bmat(id));m.position.set(0,-hh*1.5,-1.5);m.userData={id,w:Math.max(hwait,now)+i*35};hand.g.add(m);hand.m[id]=m}
     m.scale.setScalar(k);m.userData.tx=cx+(i-(n-1)/2)*sp;m.userData.ty=(wide?-hh*.48:-hh*.35)+(sel.has(id)?.12*k:0);m.userData.tz=-1.5+i*.002})}
 const ray=new T3.Raycaster(),nd=new T3.Vector2();let dr=null,lt=0;
@@ -568,6 +569,8 @@ buildEnv(S.env);fit();R()}
 
 
 document.addEventListener('fullscreenchange',()=>RR());
+document.addEventListener('contextmenu',e=>{if(!e.target.matches('input,textarea,[contenteditable="true"]'))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(!e.target.matches('input,textarea,[contenteditable="true"]'))e.preventDefault()});
 R();conn();
 setInterval(()=>{const g=S.L&&S.L.g;if(g&&S.scr=='room'){const r=Math.max(0,g.left-(Date.now()-S.at)),e=$('#cd'),b=$('#tbar');if(e)e.textContent=Math.ceil(r/1000)+'s';if(b){b.style.width=r/450+'%';b.style.background=r<10000?'#d32121':'#7fd321'}}},300);
 setInterval(()=>{if(S.scr=='play'&&S.on)tx({t:'list'});if(S.scr=='room')peers()},3000);
